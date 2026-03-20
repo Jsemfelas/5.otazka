@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5. úkol – Čeština</title>
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(to bottom, #fff9c4, #fff59d);
+  }
+
+  .card {
+    background-color: rgba(255,255,255,0.95);
+    border-radius: 20px;
+    padding: 40px 50px;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+    max-width: 500px;
+    width: 90%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 1;
+    transition: all 0.5s ease;
+  }
+
+  h1 { margin:0 0 10px 0; color:#333; }
+  h2 { margin:0 0 30px 0; color:#555; text-align:center;}
+  label { font-weight:bold; align-self:flex-start; color:#444; }
+  input[type="text"] {
+    width: 100%; padding:12px; margin:10px 0 25px 0; border:2px solid #007bff;
+    border-radius:8px; font-size:16px; transition: all 0.3s ease;
+  }
+  .input-correct { border-color: green; background-color: #d4ffd4; }
+  .input-wrong { border-color: red; background-color: #ffd4d4; }
+  button {
+    width: 100%; padding:15px; background-color:#007bff; color:white;
+    font-size:16px; font-weight:bold; border:none; border-radius:10px; cursor:pointer;
+    transition:0.3s; margin-top:10px;
+  }
+  button:hover { background-color:#0056b3; }
+
+  .result-overlay {
+    position: fixed;
+    top:0; left:0; width:100vw; height:100vh;
+    display:flex; justify-content:center; align-items:center;
+    font-size:6em; font-weight:bold; color:green; z-index:999;
+    pointer-events:none;
+    text-shadow: 2px 2px 8px #000;
+  }
+
+  canvas {
+    position: fixed; top:0; left:0; pointer-events:none; z-index:998;
+  }
+</style>
+</head>
+<body>
+
+<div class="card" id="quiz-card">
+  <h1>5. úkol</h1>
+  <h2>Odpověz na otázky z češtiny</h2>
+
+  <label for="q1">1. Doplň správný tvar: „Já … (jít) do školy.“</label>
+  <input type="text" id="q1" placeholder="Zadej odpověď">
+
+  <label for="q2">2. Jaký slovní druh je 6. slovo ve větě „Pepa rychle běžel do školy, protože mu zvonil budík.“?</label>
+  <input type="text" id="q2" placeholder="Zadej odpověď">
+
+  <label for="q3">3. Urči slovesný rod věty: „Auto je umýváno.“</label>
+  <input type="text" id="q3" placeholder="Zadej odpověď">
+
+  <button onclick="zobrazVysledek()">Odeslat</button>
+</div>
+
+<div class="result-overlay" id="result"></div>
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+// funkce pro odstranění diakritiky a normalizaci textu
+function normalizeText(text) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+}
+
+function zobrazVysledek() {
+  // správné odpovědi, diakritika odstraněna
+  const odpovedi = ["jdu","predlozka","trpny"];
+  const inputs = [
+    document.getElementById("q1"),
+    document.getElementById("q2"),
+    document.getElementById("q3")
+  ];
+  let jeSpravne = true;
+
+  inputs.forEach((input,i)=>{
+    const val = normalizeText(input.value);
+    if(val === odpovedi[i]){
+      input.classList.remove("input-wrong");
+      input.classList.add("input-correct");
+    } else {
+      input.classList.remove("input-correct");
+      input.classList.add("input-wrong");
+      jeSpravne = false;
+    }
+  });
+
+  const resultDiv = document.getElementById("result");
+  const card = document.getElementById("quiz-card");
+
+  if(jeSpravne){
+    card.style.display="none";
+    resultDiv.textContent="5. A";
+    startConfetti();
+  } else {
+    resultDiv.textContent="";
+  }
+}
+
+// --- konfety efekt ---
+const canvas=document.getElementById("confetti-canvas");
+const ctx=canvas.getContext("2d");
+let confettiParticles=[]; let animationId;
+
+function resizeCanvas(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight;}
+window.addEventListener("resize",resizeCanvas);
+resizeCanvas();
+
+function createConfetti(){
+  confettiParticles=[];
+  for(let i=0;i<150;i++){
+    confettiParticles.push({
+      x:Math.random()*canvas.width,
+      y:Math.random()*canvas.height - canvas.height,
+      r:Math.random()*6+4,
+      d:Math.random()*30+10,
+      color:`hsl(${Math.random()*360},100%,50%)`,
+      tilt:Math.random()*10-10,
+      tiltAngleIncrement:Math.random()*0.07+0.05
+    });
+  }
+}
+
+function drawConfetti(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  confettiParticles.forEach(p=>{
+    ctx.beginPath();
+    ctx.lineWidth=p.r/2;
+    ctx.strokeStyle=p.color;
+    ctx.moveTo(p.x+p.tilt+p.r/4,p.y);
+    ctx.lineTo(p.x+p.tilt,p.y+p.tilt+p.r/2);
+    ctx.stroke();
+  });
+  updateConfetti();
+}
+
+function updateConfetti(){
+  confettiParticles.forEach(p=>{
+    p.tiltAngle += p.tiltAngleIncrement;
+    p.y += (Math.cos(p.d)+3+p.r/2)*0.5;
+    p.tilt = Math.sin(p.tiltAngle)*15;
+    if(p.y>canvas.height){p.y=-10;p.x=Math.random()*canvas.width;}
+  });
+}
+
+function startConfetti(){
+  createConfetti();
+  cancelAnimationFrame(animationId);
+  function animate(){
+    drawConfetti();
+    animationId=requestAnimationFrame(animate);
+  }
+  animate();
+  setTimeout(()=>cancelAnimationFrame(animationId),5000);
+}
+</script>
+
+</body>
+</html>
